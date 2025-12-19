@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>倒计时应用</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem 0.8rem;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding: 0 0.5rem;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #4dabf7 0%, #339af0 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            font-size: 0.95rem;
+            color: #c5d9f9;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            justify-content: center;
+        }
+        
+        .input-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .display-section {
+            flex: 1.2;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .section-title {
+            font-size: 1.2rem;
+            margin-bottom: 1.2rem;
+            color: #74c0fc;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        
+        .section-title i {
+            font-size: 1.1rem;
+        }
+        
+        .datetime-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        .input-group label {
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+            color: #d0e3ff;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        
+        .date-input {
+            padding: 0.8rem 0.9rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .date-input:hover, .date-input:active {
+            border-color: #4dabf7;
+            background: rgba(77, 171, 247, 0.1);
+        }
+        
+        .date-input span {
+            color: #fff;
+            font-weight: 500;
+        }
+        
+        .date-input i {
+            color: #4dabf7;
+            font-size: 0.9rem;
+        }
+        
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-header {
+            padding: 1.2rem;
+            background: linear-gradient(to right, #339af0, #4dabf7);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .close-modal {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s ease;
+            font-size: 1.2rem;
+        }
+        
+        .close-modal:hover, .close-modal:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .modal-body {
+            padding: 1.2rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        /* 年份选择器 - 3x3格式 */
+        .year-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.8rem;
+        }
+        
+        /* 月份选择器 */
+        .month-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+        }
+        
+        /* 日期选择器 */
+        .day-selector {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.4rem;
+        }
+        
+        .selector-item {
+            padding: 0.7rem 0.4rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            color: #333;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .selector-item:hover, .selector-item:active {
+            background: #f0f0f0;
+        }
+        
+        .selector-item.current {
+            color: #000;
+            font-weight: 700;
+            background: #e7f5ff;
+        }
+        
+        .selector-item.selected {
+            background: #339af0;
+            color: white;
+            font-weight: 700;
+        }
+        
+        .day-selector .selector-item {
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+        
+        .day-header {
+            text-align: center;
+            padding: 0.5rem 0.2rem;
+            color: #666;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .day-empty {
+            visibility: hidden;
+        }
+        
+        /* PC端时间选择器布局 */
+        .time-modal .modal-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem;
+        }
+        
+        .time-selector-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+        
+        .time-unit-selector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .time-unit-label {
+            font-size: 1.1rem;
+            color: #339af0;
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .time-wheel {
+            width: 70px;
+            height: 180px;
+            overflow-y: scroll;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            border-radius: 10px;
+            background: #f8f9fa;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            touch-action: pan-y;
+        }
+        
+        .time-wheel::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .time-wheel-item {
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.2s ease;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .time-wheel-item.selected {
+            color: #339af0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: #e7f5ff;
+        }
+        
+        .time-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-left: 1rem;
+        }
+        
+        .time-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #339af0;
+            color: white;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+        }
+        
+        .time-btn:hover, .time-btn:active {
+            background: #1c7ed6;
+            transform: scale(1.05);
+        }
+        
+        .time-display {
+            font-size: 1.3rem;
+            color: #333;
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: #f8f9fa;
+            border-radius: 10px;
+            width: 100%;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        /* 手机端时间选择器布局 - 根据图片格式重做 */
+        .mobile-time-selector {
+            display: none;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .time-table-header {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .time-table-header div {
+            font-weight: 600;
+            color: #339af0;
+            font-size: 1.1rem;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .time-table-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .time-table-row:hover, .time-table-row:active {
+            background-color: #f8f9fa;
+        }
+        
+        .time-table-row.selected {
+            background-color: #e7f5ff;
+            border-radius: 8px;
+            border: 2px solid #339af0;
+        }
+        
+        .time-table-cell {
+            flex: 1;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .time-table-row.selected .time-table-cell {
+            color: #339af0;
+            font-weight: 700;
+        }
+        
+        .mobile-time-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .mobile-time-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #339af0;
+            color: white;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+        }
+        
+        .mobile-time-btn:hover, .mobile-time-btn:active {
+            background: #1c7ed6;
+            transform: scale(1.05);
+        }
+        
+        .time-input-btn {
+            margin-top: 1.2rem;
+            width: 100%;
+            padding: 0.8rem 0.9rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .time-input-btn:hover, .time-input-btn:active {
+            border-color: #4dabf7;
+            background: rgba(77, 171, 247, 0.1);
+        }
+        
+        .time-input-btn span {
+            color: #fff;
+            font-weight: 500;
+        }
+        
+        .time-input-btn i {
+            color: #4dabf7;
+            font-size: 0.9rem;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #339af0 0%, #4dabf7 100%);
+            color: white;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            touch-action: manipulation;
+        }
+        
+        .btn:hover, .btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .countdown-display {
+            text-align: center;
+            padding: 1.2rem;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+        
+        .countdown-title {
+            font-size: 1.1rem;
+            color: #d0e3ff;
+            margin-bottom: 1.2rem;
+        }
+        
+        .countdown {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 65px;
+        }
+        
+        .time-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #4dabf7, #74c0fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .time-label {
+            font-size: 0.9rem;
+            color: #c5d9f9;
+            margin-top: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .target-date {
+            font-size: 1rem;
+            color: #74c0fc;
+            margin-top: 1.2rem;
+            padding: 0.8rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            width: 100%;
+        }
+        
+        .message {
+            margin-top: 1.2rem;
+            padding: 0.8rem;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            width: 100%;
+        }
+        
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.7rem 1.2rem;
+            font-size: 0.95rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            touch-action: manipulation;
+        }
+        
+        .reset-btn:hover, .reset-btn:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .examples {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            justify-content: center;
+        }
+        
+        .example-btn {
+            background: rgba(77, 171, 247, 0.15);
+            border: 1px solid rgba(77, 171, 247, 0.3);
+            color: #4dabf7;
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            touch-action: manipulation;
+        }
+        
+        .example-btn:hover, .example-btn:active {
+            background: rgba(77, 171, 247, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: #a0c4ff;
+            font-size: 0.8rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        /* 触摸设备优化 */
+        @media (hover: none) and (pointer: coarse) {
+            .btn, .reset-btn, .example-btn, .date-input, .time-input-btn, .selector-item {
+                min-height: 44px;
+            }
+            
+            .time-btn, .mobile-time-btn {
+                width: 44px;
+                height: 44px;
+                font-size: 1.2rem;
+            }
+            
+            .time-wheel {
+                height: 160px;
+            }
+            
+            .time-wheel-item {
+                height: 42px;
+                font-size: 1.2rem;
+            }
+            
+            .time-wheel-item.selected {
+                font-size: 1.4rem;
+            }
+        }
+        
+        /* 手机端优化 */
+        @media (max-width: 768px) {
+            body {
+                padding: 0.8rem 0.6rem;
+            }
+            
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .input-section, .display-section {
+                width: 100%;
+                padding: 1.2rem;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .time-value {
+                font-size: 2rem;
+            }
+            
+            .datetime-inputs {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .year-selector {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.6rem;
+            }
+            
+            .month-selector {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.6rem;
+            }
+            
+            .day-selector {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 0.3rem;
+            }
+            
+            .selector-item {
+                padding: 0.6rem 0.3rem;
+                font-size: 0.85rem;
+            }
+            
+            /* 手机端显示新的时间选择器 */
+            .desktop-time-selector {
+                display: none;
+            }
+            
+            .mobile-time-selector {
+                display: block;
+            }
+            
+            .time-selector-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .time-unit-selector {
+                width: 100%;
+            }
+            
+            .time-wheel {
+                width: 100%;
+                height: 120px;
+            }
+            
+            .time-controls {
+                flex-direction: row;
+                margin-left: 0;
+                margin-top: 0.5rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .datetime-inputs {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-value {
+                font-size: 1.8rem;
+            }
+            
+            .countdown {
+                gap: 0.7rem;
+            }
+            
+            .time-unit {
+                min-width: 60px;
+            }
+            
+            .modal {
+                width: 95%;
+                max-height: 85vh;
+            }
+            
+            .year-selector {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.5rem;
+            }
+            
+            .selector-item {
+                padding: 0.5rem 0.2rem;
+                font-size: 0.8rem;
+            }
+            
+            .time-table-cell {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="far fa-clock"></i> 倒计时应用</h1>
+            <p class="subtitle">设置未来时间，实时查看倒计时，精确到秒。适用于重要事件、项目截止日、节日等的倒计时。</p>
+        </header>
+        
+        <div class="app-container">
+            <section class="input-section">
+                <h2 class="section-title"><i class="far fa-calendar-alt"></i> 设置目标时间</h2>
+                
+                <div class="datetime-inputs">
+                    <div class="input-group">
+                        <label for="year"><i class="far fa-calendar"></i> 年份</label>
+                        <div class="date-input" id="yearInput">
+                            <span id="yearDisplay">2024</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="month"><i class="far fa-calendar-check"></i> 月份</label>
+                        <div class="date-input" id="monthInput">
+                            <span id="monthDisplay">12</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="day"><i class="far fa-calendar-day"></i> 日期</label>
+                        <div class="date-input" id="dayInput">
+                            <span id="dayDisplay">31</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="time"><i class="far fa-clock"></i> 时间</label>
+                    <div class="time-input-btn" id="timeInput">
+                        <span id="timeDisplay">23:59:59</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <button class="btn" id="startBtn">
+                    <i class="fas fa-play-circle"></i> 开始倒计时
+                </button>
+                
+                <div class="examples">
+                    <div class="example-btn" data-time="2024-12-31 23:59:59">新年倒计时</div>
+                    <div class="example-btn" data-time="2024-10-01 00:00:00">国庆节</div>
+                    <div class="example-btn" data-time="2024-06-08 09:00:00">高考倒计时</div>
+                    <div class="example-btn" data-time="2024-07-26 19:00:00">巴黎奥运会</div>
+                </div>
+            </section>
+            
+            <section class="display-section">
+                <h2 class="section-title"><i class="fas fa-hourglass-end"></i> 倒计时显示</h2>
+                
+                <div class="countdown-display">
+                    <div class="countdown-title">距离目标时间还有：</div>
+                    
+                    <div class="countdown">
+                        <div class="time-unit">
+                            <div class="time-value" id="days">000</div>
+                            <div class="time-label">天</div>
+                        </div>
+                        
+                        <div class="time-unit">
+                            <div class="time-value" id="hours">00</div>
+                            <div class="time-label">时</div>
+                        </div>
+                        
+                        <div class="time-unit">
+                            <div class="time-value" id="minutes">00</div>
+                            <div class="time-label">分</div>
+                        </div>
+                        
+                        <div class="time-unit">
+                            <div class="time-value" id="seconds">00</div>
+                            <div class="time-label">秒</div>
+                        </div>
+                    </div>
+                    
+                    <div class="target-date" id="targetDateDisplay">
+                        尚未设置目标时间
+                    </div>
+                    
+                    <div class="message" id="message">
+                        请设置一个未来的时间，然后点击"开始倒计时"
+                    </div>
+                </div>
+                
+                <button class="reset-btn" id="resetBtn">
+                    <i class="fas fa-redo"></i> 重置倒计时
+                </button>
+            </section>
+        </div>
+        
+        <!-- 年份选择弹窗 -->
+        <div class="modal-overlay" id="yearModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <div class="modal-title">选择年份</div>
+                    <button class="close-modal" id="closeYearModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="year-selector" id="yearSelector">
+                        <!-- 年份将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 月份选择弹窗 -->
+        <div class="modal-overlay" id="monthModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <div class="modal-title">选择月份</div>
+                    <button class="close-modal" id="closeMonthModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="month-selector" id="monthSelector">
+                        <!-- 月份将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 日期选择弹窗 -->
+        <div class="modal-overlay" id="dayModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <div class="modal-title" id="dayModalTitle">选择日期</div>
+                    <button class="close-modal" id="closeDayModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="day-selector" id="daySelector">
+                        <!-- 日期将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 时间选择弹窗 -->
+        <div class="modal-overlay time-modal" id="timeModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <div class="modal-title">选择时间</div>
+                    <button class="close-modal" id="closeTimeModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- 桌面端时间选择器 -->
+                    <div class="desktop-time-selector">
+                        <div class="time-selector-container">
+                            <div class="time-unit-selector">
+                                <div class="time-unit-label">时</div>
+                                <div class="time-wheel" id="hourWheel">
+                                    <!-- 小时将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                            
+                            <div class="time-unit-selector">
+                                <div class="time-unit-label">分</div>
+                                <div class="time-wheel" id="minuteWheel">
+                                    <!-- 分钟将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                            
+                            <div class="time-unit-selector">
+                                <div class="time-unit-label">秒</div>
+                                <div class="time-wheel" id="secondWheel">
+                                    <!-- 秒钟将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                            
+                            <div class="time-controls">
+                                <button class="time-btn" id="hourUpBtn"><i class="fas fa-chevron-up"></i></button>
+                                <button class="time-btn" id="hourDownBtn"><i class="fas fa-chevron-down"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div class="time-display" id="timeSelectionDisplay">00:00:00</div>
+                    </div>
+                    
+                    <!-- 手机端时间选择器 - 根据图片格式设计 -->
+                    <div class="mobile-time-selector">
+                        <div class="time-table-header">
+                            <div>时</div>
+                            <div>分</div>
+                            <div>秒</div>
+                        </div>
+                        
+                        <div id="mobileTimeTableBody">
+                            <!-- 时间行将通过JavaScript动态生成 -->
+                        </div>
+                        
+                        <div class="mobile-time-controls">
+                            <button class="mobile-time-btn" id="mobileTimeUpBtn"><i class="fas fa-chevron-up"></i></button>
+                            <button class="mobile-time-btn" id="mobileTimeDownBtn"><i class="fas fa-chevron-down"></i></button>
+                        </div>
+                        
+                        <div class="time-display" id="mobileTimeSelectionDisplay">22:58:58</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>倒计时应用 &copy; YSX | 自动实时更新 | 设计：曹启轩</p>
+        </footer>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const yearInput = document.getElementById('yearInput');
+        const monthInput = document.getElementById('monthInput');
+        const dayInput = document.getElementById('dayInput');
+        const timeInput = document.getElementById('timeInput');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const daysDisplay = document.getElementById('days');
+        const hoursDisplay = document.getElementById('hours');
+        const minutesDisplay = document.getElementById('minutes');
+        const secondsDisplay = document.getElementById('seconds');
+        const targetDateDisplay = document.getElementById('targetDateDisplay');
+        const messageDisplay = document.getElementById('message');
+        const exampleButtons = document.querySelectorAll('.example-btn');
+        
+        // 弹窗相关元素
+        const yearModal = document.getElementById('yearModal');
+        const monthModal = document.getElementById('monthModal');
+        const dayModal = document.getElementById('dayModal');
+        const timeModal = document.getElementById('timeModal');
+        const yearSelector = document.getElementById('yearSelector');
+        const monthSelector = document.getElementById('monthSelector');
+        const daySelector = document.getElementById('daySelector');
+        const dayModalTitle = document.getElementById('dayModalTitle');
+        
+        // 桌面端时间选择器元素
+        const hourWheel = document.getElementById('hourWheel');
+        const minuteWheel = document.getElementById('minuteWheel');
+        const secondWheel = document.getElementById('secondWheel');
+        const hourUpBtn = document.getElementById('hourUpBtn');
+        const hourDownBtn = document.getElementById('hourDownBtn');
+        const timeSelectionDisplay = document.getElementById('timeSelectionDisplay');
+        
+        // 手机端时间选择器元素
+        const mobileTimeTableBody = document.getElementById('mobileTimeTableBody');
+        const mobileTimeUpBtn = document.getElementById('mobileTimeUpBtn');
+        const mobileTimeDownBtn = document.getElementById('mobileTimeDownBtn');
+        const mobileTimeSelectionDisplay = document.getElementById('mobileTimeSelectionDisplay');
+        
+        // 显示元素
+        const yearDisplay = document.getElementById('yearDisplay');
+        const monthDisplay = document.getElementById('monthDisplay');
+        const dayDisplay = document.getElementById('dayDisplay');
+        const timeDisplay = document.getElementById('timeDisplay');
+        
+        // 当前选中的值
+        const now = new Date();
+        let selectedYear = now.getFullYear();
+        let selectedMonth = now.getMonth() + 1; // 月份从1开始
+        let selectedDay = now.getDate();
+        let selectedHour = 22; // 默认设为22，以匹配图片格式
+        let selectedMinute = 58; // 默认设为58，以匹配图片格式
+        let selectedSecond = 58; // 默认设为58，以匹配图片格式
+        
+        // 初始化显示
+        yearDisplay.textContent = selectedYear;
+        monthDisplay.textContent = selectedMonth;
+        dayDisplay.textContent = selectedDay;
+        timeDisplay.textContent = `${formatTime(selectedHour)}:${formatTime(selectedMinute)}:${formatTime(selectedSecond)}`;
+        timeSelectionDisplay.textContent = `${formatTime(selectedHour)}:${formatTime(selectedMinute)}:${formatTime(selectedSecond)}`;
+        mobileTimeSelectionDisplay.textContent = `${formatTime(selectedHour)}:${formatTime(selectedMinute)}:${formatTime(selectedSecond)}`;
+        
+        // 倒计时变量
+        let countdownInterval = null;
+        let targetDate = null;
+        
+        // 时间格式化函数
+        function formatTime(num) {
+            return num.toString().padStart(2, '0');
+        }
+        
+        // 生成年份选择器 (3x3格式) - 单击选择
+        function generateYearSelector() {
+            const currentYear = new Date().getFullYear();
+            const years = [];
+            
+            // 生成9个年份，当前年份居中
+            for (let i = -4; i <= 4; i++) {
+                years.push(currentYear + i);
+            }
+            
+            yearSelector.innerHTML = '';
+            
+            years.forEach(year => {
+                const yearElement = document.createElement('div');
+                yearElement.className = 'selector-item';
+                if (year === currentYear) {
+                    yearElement.classList.add('current');
+                }
+                if (year === selectedYear) {
+                    yearElement.classList.add('selected');
+                }
+                yearElement.textContent = year;
+                
+                // 单击事件：选中并关闭弹窗
+                yearElement.addEventListener('click', function() {
+                    selectedYear = parseInt(this.textContent);
+                    yearDisplay.textContent = selectedYear;
+                    updateDaySelector(); // 更新日期选择器
+                    yearModal.classList.remove('active');
+                });
+                
+                yearSelector.appendChild(yearElement);
+            });
+        }
+        
+        // 生成月份选择器 - 单击选择
+        function generateMonthSelector() {
+            const months = [
+                '1月', '2月', '3月', '4月', '5月', '6月',
+                '7月', '8月', '9月', '10月', '11月', '12月'
+            ];
+            
+            monthSelector.innerHTML = '';
+            
+            months.forEach((month, index) => {
+                const monthNum = index + 1;
+                const monthElement = document.createElement('div');
+                monthElement.className = 'selector-item';
+                if (monthNum === selectedMonth) {
+                    monthElement.classList.add('selected');
+                }
+                monthElement.textContent = month;
+                
+                // 单击事件：选中并关闭弹窗
+                monthElement.addEventListener('click', function() {
+                    selectedMonth = monthNum;
+                    monthDisplay.textContent = selectedMonth;
+                    updateDaySelector(); // 更新日期选择器
+                    monthModal.classList.remove('active');
+                });
+                
+                monthSelector.appendChild(monthElement);
+            });
+        }
+        
+        // 生成日期选择器 - 单击选择
+        function generateDaySelector() {
+            // 获取指定年份和月份的天数
+            const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+            
+            // 获取该月第一天是星期几（0=星期日，1=星期一，...）
+            const firstDayOfMonth = new Date(selectedYear, selectedMonth - 1, 1).getDay();
+            
+            // 更新弹窗标题
+            dayModalTitle.textContent = `选择日期 (${selectedYear}年${selectedMonth}月)`;
+            
+            daySelector.innerHTML = '';
+            
+            // 添加星期标题
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            weekdays.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                daySelector.appendChild(dayHeader);
+            });
+            
+            // 添加空白占位符（从该月第一天开始）
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'day-empty';
+                daySelector.appendChild(emptyDay);
+            }
+            
+            // 添加日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'selector-item';
+                if (day === selectedDay) {
+                    dayElement.classList.add('selected');
+                }
+                dayElement.textContent = day;
+                
+                // 单击事件：选中并关闭弹窗
+                dayElement.addEventListener('click', function() {
+                    selectedDay = parseInt(this.textContent);
+                    dayDisplay.textContent = selectedDay;
+                    dayModal.classList.remove('active');
+                });
+                
+                daySelector.appendChild(dayElement);
+            }
+        }
+        
+        // 更新日期选择器（当年份或月份变化时调用）
+        function updateDaySelector() {
+            // 检查当前选择的日期是否超出新月份的天数范围
+            const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+            if (selectedDay > daysInMonth) {
+                selectedDay = daysInMonth;
+                dayDisplay.textContent = selectedDay;
+            }
+            generateDaySelector();
+        }
+        
+        // 生成桌面端时间选择器
+        function generateDesktopTimeSelector() {
+            // 生成小时选择器 (0-23)
+            hourWheel.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const hourElement = document.createElement('div');
+                hourElement.className = 'time-wheel-item';
+                hourElement.textContent = formatTime(i);
+                hourElement.dataset.value = i;
+                
+                if (i === selectedHour) {
+                    hourElement.classList.add('selected');
+                    // 滚动到选中的小时
+                    setTimeout(() => {
+                        hourElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+                
+                hourElement.addEventListener('click', function() {
+                    // 移除所有选中状态
+                    document.querySelectorAll('#hourWheel .time-wheel-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    // 添加当前选中状态
+                    this.classList.add('selected');
+                    selectedHour = parseInt(this.dataset.value);
+                    updateTimeDisplay();
+                });
+                
+                hourWheel.appendChild(hourElement);
+            }
+            
+            // 生成分钟选择器 (0-59)
+            minuteWheel.innerHTML = '';
+            for (let i = 0; i < 60; i++) {
+                const minuteElement = document.createElement('div');
+                minuteElement.className = 'time-wheel-item';
+                minuteElement.textContent = formatTime(i);
+                minuteElement.dataset.value = i;
+                
+                if (i === selectedMinute) {
+                    minuteElement.classList.add('selected');
+                    // 滚动到选中的分钟
+                    setTimeout(() => {
+                        minuteElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+                
+                minuteElement.addEventListener('click', function() {
+                    // 移除所有选中状态
+                    document.querySelectorAll('#minuteWheel .time-wheel-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    // 添加当前选中状态
+                    this.classList.add('selected');
+                    selectedMinute = parseInt(this.dataset.value);
+                    updateTimeDisplay();
+                });
+                
+                minuteWheel.appendChild(minuteElement);
+            }
+            
+            // 生成秒钟选择器 (0-59)
+            secondWheel.innerHTML = '';
+            for (let i = 0; i < 60; i++) {
+                const secondElement = document.createElement('div');
+                secondElement.className = 'time-wheel-item';
+                secondElement.textContent = formatTime(i);
+                secondElement.dataset.value = i;
+                
+                if (i === selectedSecond) {
+                    secondElement.classList.add('selected');
+                    // 滚动到选中的秒钟
+                    setTimeout(() => {
+                        secondElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+                
+                secondElement.addEventListener('click', function() {
+                    // 移除所有选中状态
+                    document.querySelectorAll('#secondWheel .time-wheel-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    // 添加当前选中状态
+                    this.classList.add('selected');
+                    selectedSecond = parseInt(this.dataset.value);
+                    updateTimeDisplay();
+                });
+                
+                secondWheel.appendChild(secondElement);
+            }
+        }
+        
+        // 生成手机端时间选择器 - 根据图片格式设计
+        function generateMobileTimeSelector() {
+            // 清空表格
+            mobileTimeTableBody.innerHTML = '';
+            
+            // 根据当前选择的时间生成时间行
+            // 按照图片格式生成4行：20:56:56, 21:57:57, 22:58:58, 23:59:59
+            const timeRows = [
+                {hour: 20, minute: 56, second: 56},
+                {hour: 21, minute: 57, second: 57},
+                {hour: 22, minute: 58, second: 58},
+                {hour: 23, minute: 59, second: 59}
+            ];
+            
+            // 生成表格行
+            timeRows.forEach((timeRow, index) => {
+                const rowElement = document.createElement('div');
+                rowElement.className = 'time-table-row';
+                
+                // 检查是否是当前选中的行
+                if (timeRow.hour === selectedHour && 
+                    timeRow.minute === selectedMinute && 
+                    timeRow.second === selectedSecond) {
+                    rowElement.classList.add('selected');
+                }
+                
+                rowElement.dataset.hour = timeRow.hour;
+                rowElement.dataset.minute = timeRow.minute;
+                rowElement.dataset.second = timeRow.second;
+                
+                // 创建单元格
+                const hourCell = document.createElement('div');
+                hourCell.className = 'time-table-cell';
+                hourCell.textContent = formatTime(timeRow.hour);
+                
+                const minuteCell = document.createElement('div');
+                minuteCell.className = 'time-table-cell';
+                minuteCell.textContent = formatTime(timeRow.minute);
+                
+                const secondCell = document.createElement('div');
+                secondCell.className = 'time-table-cell';
+                secondCell.textContent = formatTime(timeRow.second);
+                
+                // 添加单元格到行
+                rowElement.appendChild(hourCell);
+                rowElement.appendChild(minuteCell);
+                rowElement.appendChild(secondCell);
+                
+                // 添加点击事件
+                rowElement.addEventListener('click', function() {
+                    // 移除所有选中状态
+                    document.querySelectorAll('#mobileTimeTableBody .time-table-row').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    // 添加当前选中状态
+                    this.classList.add('selected');
+                    
+                    selectedHour = parseInt(this.dataset.hour);
+                    selectedMinute = parseInt(this.dataset.minute);
+                    selectedSecond = parseInt(this.dataset.second);
+                    
+                    updateTimeDisplay();
+                });
+                
+                mobileTimeTableBody.appendChild(rowElement);
+            });
+        }
+        
+        // 更新时间显示
+        function updateTimeDisplay() {
+            const timeStr = `${formatTime(selectedHour)}:${formatTime(selectedMinute)}:${formatTime(selectedSecond)}`;
+            timeDisplay.textContent = timeStr;
+            timeSelectionDisplay.textContent = timeStr;
+            mobileTimeSelectionDisplay.textContent = timeStr;
+            
+            // 更新手机端选择器
+            if (window.innerWidth <= 768) {
+                generateMobileTimeSelector();
+            }
+        }
+        
+        // 打开弹窗事件
+        yearInput.addEventListener('click', function() {
+            generateYearSelector();
+            yearModal.classList.add('active');
+        });
+        
+        monthInput.addEventListener('click', function() {
+            generateMonthSelector();
+            monthModal.classList.add('active');
+        });
+        
+        dayInput.addEventListener('click', function() {
+            generateDaySelector();
+            dayModal.classList.add('active');
+        });
+        
+        timeInput.addEventListener('click', function() {
+            // 根据屏幕宽度选择生成哪种时间选择器
+            if (window.innerWidth <= 768) {
+                generateMobileTimeSelector();
+            } else {
+                generateDesktopTimeSelector();
+            }
+            timeModal.classList.add('active');
+        });
+        
+        // 桌面端时间控制按钮事件
+        hourUpBtn.addEventListener('click', function() {
+            selectedHour = (selectedHour + 1) % 24;
+            updateTimeDisplay();
+            generateDesktopTimeSelector();
+        });
+        
+        hourDownBtn.addEventListener('click', function() {
+            selectedHour = (selectedHour - 1 + 24) % 24;
+            updateTimeDisplay();
+            generateDesktopTimeSelector();
+        });
+        
+        // 手机端时间控制按钮事件
+        mobileTimeUpBtn.addEventListener('click', function() {
+            // 将所有时间向上调整一小时
+            const timeRows = document.querySelectorAll('#mobileTimeTableBody .time-table-row');
+            
+            timeRows.forEach(row => {
+                let hour = parseInt(row.dataset.hour);
+                let minute = parseInt(row.dataset.minute);
+                let second = parseInt(row.dataset.second);
+                
+                // 小时加1
+                hour = (hour + 1) % 24;
+                
+                row.dataset.hour = hour;
+                row.dataset.minute = minute;
+                row.dataset.second = second;
+                
+                // 更新显示
+                row.querySelectorAll('.time-table-cell')[0].textContent = formatTime(hour);
+                row.querySelectorAll('.time-table-cell')[1].textContent = formatTime(minute);
+                row.querySelectorAll('.time-table-cell')[2].textContent = formatTime(second);
+                
+                // 检查是否是当前选中的行
+                if (hour === selectedHour && minute === selectedMinute && second === selectedSecond) {
+                    row.classList.add('selected');
+                } else {
+                    row.classList.remove('selected');
+                }
+            });
+            
+            // 更新选中时间
+            selectedHour = (selectedHour + 1) % 24;
+            updateTimeDisplay();
+        });
+        
+        mobileTimeDownBtn.addEventListener('click', function() {
+            // 将所有时间向下调整一小时
+            const timeRows = document.querySelectorAll('#mobileTimeTableBody .time-table-row');
+            
+            timeRows.forEach(row => {
+                let hour = parseInt(row.dataset.hour);
+                let minute = parseInt(row.dataset.minute);
+                let second = parseInt(row.dataset.second);
+                
+                // 小时减1
+                hour = (hour - 1 + 24) % 24;
+                
+                row.dataset.hour = hour;
+                row.dataset.minute = minute;
+                row.dataset.second = second;
+                
+                // 更新显示
+                row.querySelectorAll('.time-table-cell')[0].textContent = formatTime(hour);
+                row.querySelectorAll('.time-table-cell')[1].textContent = formatTime(minute);
+                row.querySelectorAll('.time-table-cell')[2].textContent = formatTime(second);
+                
+                // 检查是否是当前选中的行
+                if (hour === selectedHour && minute === selectedMinute && second === selectedSecond) {
+                    row.classList.add('selected');
+                } else {
+                    row.classList.remove('selected');
+                }
+            });
+            
+            // 更新选中时间
+            selectedHour = (selectedHour - 1 + 24) % 24;
+            updateTimeDisplay();
+        });
+        
+        // 关闭弹窗事件
+        document.getElementById('closeYearModal').addEventListener('click', function() {
+            yearModal.classList.remove('active');
+        });
+        
+        document.getElementById('closeMonthModal').addEventListener('click', function() {
+            monthModal.classList.remove('active');
+        });
+        
+        document.getElementById('closeDayModal').addEventListener('click', function() {
+            dayModal.classList.remove('active');
+        });
+        
+        document.getElementById('closeTimeModal').addEventListener('click', function() {
+            timeModal.classList.remove('active');
+        });
+        
+        // 点击弹窗外部关闭
+        [yearModal, monthModal, dayModal, timeModal].forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+        
+        // 开始倒计时函数
+        function startCountdown() {
+            // 获取输入值
+            const year = selectedYear;
+            const month = selectedMonth - 1; // 月份从0开始
+            const day = selectedDay;
+            const hour = selectedHour;
+            const minute = selectedMinute;
+            const second = selectedSecond;
+            
+            // 创建目标日期对象
+            targetDate = new Date(year, month, day, hour, minute, second);
+            
+            // 检查目标日期是否在未来
+            if (targetDate <= new Date()) {
+                showMessage('目标时间必须是未来的时间！', 'error');
+                return;
+            }
+            
+            // 显示目标日期
+            const formattedDate = targetDate.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            targetDateDisplay.innerHTML = `<i class="far fa-calendar-check"></i> 目标时间：${formattedDate}`;
+            
+            // 清除之前的倒计时
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            
+            // 立即更新一次
+            updateCountdown();
+            
+            // 设置定时器，每秒更新一次
+            countdownInterval = setInterval(updateCountdown, 1000);
+            
+            // 更新按钮状态
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 倒计时进行中...';
+            
+            showMessage('倒计时已开始！', 'success');
+        }
+        
+        // 更新倒计时显示
+        function updateCountdown() {
+            if (!targetDate) return;
+            
+            const now = new Date();
+            const timeRemaining = targetDate - now;
+            
+            // 如果倒计时结束
+            if (timeRemaining <= 0) {
+                daysDisplay.textContent = '000';
+                hoursDisplay.textContent = '00';
+                minutesDisplay.textContent = '00';
+                secondsDisplay.textContent = '00';
+                
+                targetDateDisplay.innerHTML = '<i class="fas fa-bell"></i> 时间到！目标时间已到达！';
+                showMessage('倒计时结束！目标时间已到达。', 'success');
+                
+                clearInterval(countdownInterval);
+                startBtn.disabled = false;
+                startBtn.innerHTML = '<i class="fas fa-play-circle"></i> 重新开始倒计时';
+                
+                return;
+            }
+            
+            // 计算剩余时间
+            const days = Math.floor(timeRemaining / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeRemaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000);
+            
+            // 更新显示
+            daysDisplay.textContent = days.toString().padStart(3, '0');
+            hoursDisplay.textContent = hours.toString().padStart(2, '0');
+            minutesDisplay.textContent = minutes.toString().padStart(2, '0');
+            secondsDisplay.textContent = seconds.toString().padStart(2, '0');
+            
+            // 添加跳动效果
+            secondsDisplay.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                secondsDisplay.style.transform = 'scale(1)';
+            }, 200);
+        }
+        
+        // 重置倒计时
+        function resetCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            
+            // 重置显示
+            daysDisplay.textContent = '000';
+            hoursDisplay.textContent = '00';
+            minutesDisplay.textContent = '00';
+            secondsDisplay.textContent = '00';
+            
+            targetDateDisplay.textContent = '尚未设置目标时间';
+            showMessage('倒计时已重置。请设置新的目标时间。', 'info');
+            
+            // 重置按钮状态
+            startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fas fa-play-circle"></i> 开始倒计时';
+            
+            // 重置目标日期
+            targetDate = null;
+        }
+        
+        // 显示消息
+        function showMessage(text, type) {
+            messageDisplay.textContent = text;
+            
+            // 根据消息类型设置颜色
+            messageDisplay.style.color = 
+                type === 'error' ? '#ff6b6b' : 
+                type === 'success' ? '#51cf66' : 
+                '#4dabf7';
+        }
+        
+        // 设置示例时间
+        function setExampleTime(dateTimeString) {
+            const [datePart, timePart] = dateTimeString.split(' ');
+            const [year, month, day] = datePart.split('-').map(Number);
+            const [hour, minute, second] = timePart.split(':').map(Number);
+            
+            selectedYear = year;
+            selectedMonth = month;
+            selectedDay = day;
+            selectedHour = hour;
+            selectedMinute = minute;
+            selectedSecond = second;
+            
+            yearDisplay.textContent = year;
+            monthDisplay.textContent = month;
+            dayDisplay.textContent = day;
+            
+            updateTimeDisplay();
+            
+            showMessage(`已设置为：${dateTimeString}`, 'info');
+            
+            // 更新日期选择器
+            updateDaySelector();
+        }
+        
+        // 事件监听器
+        startBtn.addEventListener('click', startCountdown);
+        resetBtn.addEventListener('click', resetCountdown);
+        
+        // 为示例按钮添加事件
+        exampleButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const timeString = this.getAttribute('data-time');
+                setExampleTime(timeString);
+            });
+        });
+        
+        // 页面加载时初始化选择器
+        window.addEventListener('load', function() {
+            const now = new Date();
+            const currentTimeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            messageDisplay.innerHTML = `<i class="far fa-clock"></i> 当前时间：${currentTimeStr}`;
+            
+            // 初始化选择器
+            generateYearSelector();
+            generateMonthSelector();
+            generateDaySelector();
+            
+            // 根据屏幕宽度初始化时间选择器
+            if (window.innerWidth <= 768) {
+                generateMobileTimeSelector();
+            } else {
+                generateDesktopTimeSelector();
+            }
+        });
+        
+        // 窗口大小改变时重新生成时间选择器
+        window.addEventListener('resize', function() {
+            if (timeModal.classList.contains('active')) {
+                if (window.innerWidth <= 768) {
+                    generateMobileTimeSelector();
+                } else {
+                    generateDesktopTimeSelector();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
